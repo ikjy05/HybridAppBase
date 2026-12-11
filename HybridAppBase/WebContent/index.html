@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HybridAppBase</title>
+  <style>
+    :root { color-scheme: light dark; font-family: -apple-system, system-ui, "Apple SD Gothic Neo", sans-serif; }
+    button, pre { font-family: inherit; }
+    body {
+      margin: 0;
+      padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);
+      line-height: 1.5;
+    }
+    h1 { font-size: 28px; margin: 0 0 4px; }
+    p.sub { margin: 0 0 24px; opacity: .6; }
+    section { margin-bottom: 24px; }
+    h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; opacity: .6; margin: 0 0 8px; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: inherit; padding: 10px 14px; border: 0; border-radius: 10px;
+      background: #0a84ff; color: white;
+    }
+    button:active { opacity: .7; }
+    pre {
+      margin: 0; padding: 12px; border-radius: 10px; min-height: 3em;
+      background: rgba(127,127,127,.15); white-space: pre-wrap; word-break: break-all; font-size: 13px;
+    }
+    a { color: #0a84ff; }
+  </style>
+</head>
+<body>
+  <h1>HybridAppBase</h1>
+  <p class="sub" id="status">브리지 확인 중…</p>
+
+  <section>
+    <h2>웹 → 네이티브</h2>
+    <div class="buttons">
+      <button onclick="run('ping', { hello: 'world' })">ping</button>
+      <button onclick="run('getAppInfo')">getAppInfo</button>
+      <button onclick="run('openURL', { url: 'https://www.apple.com' })">openURL</button>
+      <button onclick="run('unknownAction')">unknown</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>JS 대화상자</h2>
+    <div class="buttons">
+      <button onclick="alert('alert 입니다')">alert</button>
+      <button onclick="log('confirm → ' + confirm('계속할까요?'))">confirm</button>
+      <button onclick="log('prompt → ' + prompt('이름을 입력하세요', '홍길동'))">prompt</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>링크</h2>
+    <p>
+      <a href="https://www.apple.com">외부 링크</a> ·
+      <a href="https://www.apple.com" target="_blank">새 창 링크</a> ·
+      <a href="tel:01012345678">전화</a> ·
+      <a href="mailto:hello@example.com">메일</a>
+    </p>
+  </section>
+
+  <section>
+    <h2>결과 / 네이티브 이벤트</h2>
+    <pre id="log"></pre>
+  </section>
+
+  <script>
+    const logEl = document.getElementById('log');
+    function log(text) {
+      console.log(text);
+      const time = new Date().toLocaleTimeString();
+      logEl.textContent = `[${time}] ${text}\n` + logEl.textContent;
+    }
+
+    async function run(action, params) {
+      if (!window.NativeBridge) { log(`${action} ✗ 브리지 없음 (브라우저에서 실행 중)`); return; }
+      try {
+        const result = await window.NativeBridge.call(action, params);
+        log(`${action} ✓ ${JSON.stringify(result)}`);
+      } catch (e) {
+        log(`${action} ✗ ${e.message}`);
+      }
+    }
+
+    function onBridgeReady() {
+      const ok = window.NativeBridge && window.NativeBridge.isAvailable;
+      document.getElementById('status').textContent = ok ? '네이티브 브리지 연결됨' : '브라우저에서 실행 중 (브리지 없음)';
+      console.log('bridge ready:', ok);
+      if (!ok) return;
+      window.NativeBridge.on('appStateChanged', p => log(`이벤트 appStateChanged ${JSON.stringify(p)}`));
+    }
+
+    // 브리지는 앱에서 문서 시작 시 주입되므로 이 시점엔 이미 있습니다. 없으면 일반 브라우저.
+    onBridgeReady();
+  </script>
+</body>
+</html>
